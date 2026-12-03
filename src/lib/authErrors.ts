@@ -42,5 +42,11 @@ export function friendlyAuthError(raw: string): FriendlyAuthError {
   if (m.includes("valid password")) {
     return { message: "Please enter a password of at least 8 characters.", code: "weak_password" };
   }
+  if (m.includes("failed to fetch") || m.includes("networkerror") || m.includes("load failed")) {
+    return {
+      message: "Can't reach the Trackit server. Check your internet connection, then try again.",
+      code: null,
+    };
+  }
   return { message: raw, code: null };
 }

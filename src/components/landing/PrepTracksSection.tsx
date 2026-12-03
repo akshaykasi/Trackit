@@ -2,6 +2,12 @@ import { Card } from "../ui/Card";
 
 const tracks = [
   {
+    dot: "bg-moss",
+    title: "DSA",
+    body: "Log problems by topic and difficulty, and let the revision ladder bring them back.",
+    chips: ["Arrays", "Graphs", "DP", "Trees"],
+  },
+  {
     dot: "bg-coral",
     title: "Java",
     body: "Check off topics and log practice questions as you go.",
@@ -29,7 +35,7 @@ export function PrepTracksSection() {
         Prep tracks
       </p>
       <h2 className="mb-8 text-center font-serif font-normal text-[36px] leading-tight md:text-[56px]">
-        More than DSA. Track it all.
+        Every track. One place.
       </h2>
       <div className="flex flex-wrap gap-4">
         {tracks.map((t) => (

@@ -29,7 +29,7 @@ export function DashboardPreview() {
         aria-label="Trackit dashboard preview"
       >
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <span className="font-serif text-[32px] leading-none">Today</span>
+          <span className="font-serif text-[28px] leading-none">Placement dashboard</span>
           <span className="rounded-full bg-coral px-4 py-2 text-[15px] font-bold text-ink">
             12 day streak
           </span>
@@ -39,22 +39,22 @@ export function DashboardPreview() {
           <StatTile
             variant="dark"
             size="lg"
-            label="Tasks done"
-            value="8/11"
+            label="Problems solved"
+            value="142"
             className="flex-1 basis-[200px]"
           />
           <StatTile
             variant="light"
             size="lg"
-            label="DSA solved this week"
-            value="14"
+            label="Solved today"
+            value="2/3"
             className="flex-1 basis-[200px]"
           />
           <StatTile
             variant="white"
             size="lg"
-            label="Focus time"
-            value="3h 20m"
+            label="Companies tracked"
+            value="18"
             className="flex-1 basis-[200px]"
           />
         </div>
@@ -91,9 +91,9 @@ export function DashboardPreview() {
       >
         <span className="block h-11 w-11 shrink-0 rounded-full border-6 border-coral border-t-sage" />
         <span className="text-xl font-bold leading-tight">
-          25:00
+          Revise: Graphs
           <br />
-          <span className="text-[13px] font-medium text-muted">Focus session</span>
+          <span className="text-[13px] font-medium text-muted">Due today</span>
         </span>
       </div>
 
@@ -103,9 +103,9 @@ export function DashboardPreview() {
       >
         <span className="block h-7 w-7 shrink-0 rounded-full bg-moss" />
         <span className="text-lg font-bold leading-tight">
-          Revise graphs
+          Infosys
           <br />
-          <span className="text-[13px] font-medium text-muted">Due today</span>
+          <span className="text-[13px] font-medium text-muted">Offer</span>
         </span>
       </div>
 

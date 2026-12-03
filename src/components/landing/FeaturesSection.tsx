@@ -3,23 +3,23 @@ import { Card } from "../ui/Card";
 const features = [
   {
     dot: "bg-sage",
-    title: "Task board",
-    body: "Plan the day, tag work by project and tick it off.",
+    title: "Placement pipeline",
+    body: "Follow every company from wishlist to offer, with rounds, deadlines and notes.",
   },
   {
     dot: "bg-coral",
-    title: "Company pipeline",
-    body: "Follow every application from wishlist to offer, with rounds and deadlines.",
+    title: "Prep tracks",
+    body: "DSA, Java, SQL and aptitude topics with a problem log and coverage bars.",
   },
   {
     dot: "bg-moss",
-    title: "Readiness score",
-    body: "One honest number with its full breakdown, so you know what to fix next.",
+    title: "Spaced revision",
+    body: "Solved problems come back on a 1 / 3 / 7 / 14-day ladder, exactly when memory fades.",
   },
   {
     dot: "bg-sun",
-    title: "Spaced revision",
-    body: "Solved problems come back on a 1 / 3 / 7 / 14-day ladder, exactly when memory fades.",
+    title: "Mock tests",
+    body: "Log scores and see the trend, so you know you're improving.",
   },
 ];
 
