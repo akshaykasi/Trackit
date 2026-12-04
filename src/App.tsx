@@ -12,6 +12,9 @@ import { DashboardPage } from "./pages/app/DashboardPage";
 const CalendarPage = lazy(() =>
   import("./pages/app/CalendarPage").then((m) => ({ default: m.CalendarPage })),
 );
+const PlanPage = lazy(() =>
+  import("./pages/app/PlanPage").then((m) => ({ default: m.PlanPage })),
+);
 const CompaniesPage = lazy(() =>
   import("./pages/app/CompaniesPage").then((m) => ({ default: m.CompaniesPage })),
 );
@@ -43,6 +46,7 @@ export default function App() {
       <Route path="/app" element={<RequireStudent />}>
         <Route element={<AppShell />}>
           <Route index element={<DashboardPage />} />
+          <Route path="plan" element={<PlanPage />} />
           <Route path="companies" element={<CompaniesPage />} />
           <Route path="companies/:id" element={<CompanyDetailPage />} />
           <Route path="prep" element={<PrepPage />} />

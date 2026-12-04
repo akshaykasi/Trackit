@@ -2,6 +2,7 @@ import type {
   Activity,
   Company,
   Difficulty,
+  FocusSession,
   MockTest,
   PrepItem,
   PrepItemStatus,
@@ -11,6 +12,8 @@ import type {
   Role,
   Round,
   RoundResult,
+  Task,
+  TaskPriority,
   TopicProgress,
 } from "./index";
 
@@ -249,6 +252,70 @@ export interface Database {
         Relationships: [
           {
             foreignKeyName: "activity_student_id_fkey";
+            columns: ["student_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      tasks: {
+        Row: Task;
+        Insert: {
+          id?: string;
+          student_id: string;
+          title: string;
+          notes?: string | null;
+          priority?: TaskPriority;
+          due_on?: string | null;
+          completed?: boolean;
+          completed_at?: string | null;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          title?: string;
+          notes?: string | null;
+          priority?: TaskPriority;
+          due_on?: string | null;
+          completed?: boolean;
+          completed_at?: string | null;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "tasks_student_id_fkey";
+            columns: ["student_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      focus_sessions: {
+        Row: FocusSession;
+        Insert: {
+          id?: string;
+          student_id: string;
+          task_id?: string | null;
+          duration_seconds: number;
+          completed_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          task_id?: string | null;
+          duration_seconds?: number;
+          completed_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "focus_sessions_task_id_fkey";
+            columns: ["task_id"];
+            referencedRelation: "tasks";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "focus_sessions_student_id_fkey";
             columns: ["student_id"];
             referencedRelation: "profiles";
             referencedColumns: ["id"];

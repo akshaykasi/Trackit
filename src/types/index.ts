@@ -36,6 +36,30 @@ export type Difficulty = "easy" | "medium" | "hard";
 
 export type RoundResult = "pending" | "cleared" | "failed";
 
+export type TaskPriority = "low" | "medium" | "high";
+
+export const TASK_PRIORITIES: TaskPriority[] = ["low", "medium", "high"];
+
+export type Task = {
+  id: string;
+  student_id: string;
+  title: string;
+  notes: string | null;
+  priority: TaskPriority;
+  due_on: string | null;
+  completed: boolean;
+  completed_at: string | null;
+  created_at: string;
+};
+
+export type FocusSession = {
+  id: string;
+  student_id: string;
+  task_id: string | null;
+  duration_seconds: number;
+  completed_at: string;
+};
+
 export type Profile = {
   id: string;
   name: string;

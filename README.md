@@ -19,6 +19,9 @@ Every account sees **only its own data** (enforced by Postgres Row Level Securit
 - **Mock tests** — score log with a trend chart and improvement detection.
 - **Calendar** — rounds, deadlines and revision dues composed into one sorted list, with a
   “due within 3 days” callout on the dashboard.
+- **Plan** — a to-do list (priority, notes, due dates, completed history) plus a Pomodoro timer
+  (25-minute focus, 5-minute short break, 15-minute long break) that logs focus sessions and
+  links them to tasks.
 - **Resume vault** — private storage bucket (`{uid}/…`), multiple versions, delete with cleanup.
 - **Offers** — offers sorted by CTC with totals.
 
@@ -48,7 +51,8 @@ npm run build
 
 1. Create a project at [supabase.com](https://supabase.com).
 2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then
-   `supabase/migrations/0002_student_only.sql` (in that order).
+   `supabase/migrations/0002_student_only.sql`, then
+   `supabase/migrations/0003_tasks_and_focus.sql` (in that order).
 3. Copy Project Settings → API values into `.env` (local) and your host's env vars (deployed).
 4. **Auth → URL configuration**: set the Site URL to your production domain and add it to the
    redirect allow-list (plus `http://localhost:5173/**` for local dev).

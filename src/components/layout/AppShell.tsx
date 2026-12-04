@@ -5,6 +5,7 @@ import { FullPageSpinner } from "../ui/Spinner";
 
 const navLinks = [
   { to: "/app", label: "Dashboard", end: true },
+  { to: "/app/plan", label: "Plan" },
   { to: "/app/companies", label: "Companies" },
   { to: "/app/prep", label: "Prep" },
   { to: "/app/mocks", label: "Mocks" },
