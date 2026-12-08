@@ -3,8 +3,11 @@ import { usePrep } from "../../hooks/usePrep";
 import { Button } from "../../components/ui/Button";
 import { Card } from "../../components/ui/Card";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
+import { JavaPlayground } from "../../components/prep/JavaPlayground";
+import { JavaTopicsModal } from "../../components/prep/JavaTopicsModal";
 import { fieldLabel, inputClass } from "../../components/ui/form";
-import { trackLabel, TRACKS, topicsFor } from "../../lib/tracks";
+import { resolveTrackTopics, trackTopicStats } from "../../lib/topics";
+import { trackLabel, TRACKS } from "../../lib/tracks";
 import { reviseUrgency, REVISE_INTERVALS_DAYS, sortPrepItems } from "../../lib/spacedRep";
 import { formatDate } from "../../lib/format";
 import type { Difficulty, PrepItem, PrepItemStatus, PrepTrack } from "../../types";
@@ -110,6 +113,10 @@ export function PrepPage() {
   const {
     items,
     progress,
+    customTopics,
+    hiddenTopics,
+    customProgress,
+    customizationReady,
     loading,
     error,
     setError,
@@ -118,6 +125,12 @@ export function PrepPage() {
     markRevised,
     removeItem,
     toggleTopic,
+    toggleCustomTopic,
+    addCustomTopic,
+    removeCustomTopic,
+    hideDefaultTopic,
+    restoreDefaultTopic,
+    restoreAllDefaultTopics,
   } = usePrep();
 
   const [track, setTrack] = useState<PrepTrack>("dsa");
@@ -125,11 +138,20 @@ export function PrepPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [adding, setAdding] = useState(false);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [editingTopics, setEditingTopics] = useState(false);
 
-  const topics = topicsFor(track);
+  const topics = resolveTrackTopics(track, customTopics, hiddenTopics);
+  const topicNames = topics.map((topic) => topic.name);
+  const selectedTopic = topicNames.includes(form.topic) ? form.topic : topicNames[0] ?? "General";
   const trackItems = items.filter((i) => i.track === track);
-  const doneTopics = progress.filter((p) => p.track === track).length;
-  const pct = topics.length ? Math.round((doneTopics / topics.length) * 100) : 0;
+  const stats = trackTopicStats(track, progress, customTopics, hiddenTopics, customProgress);
+  const pct = stats.total ? Math.round((stats.done / stats.total) * 100) : 0;
+
+  function isTopicDone(topic: (typeof topics)[number]): boolean {
+    return topic.kind === "default"
+      ? progress.some((row) => row.track === track && row.topic_index === topic.index)
+      : customProgress.some((row) => row.topic_id === topic.id);
+  }
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -141,7 +163,7 @@ export function PrepPage() {
     setAdding(true);
     const result = await addItem({
       track,
-      topic: form.topic || topics[0],
+      topic: selectedTopic,
       title: form.title.trim(),
       difficulty: form.difficulty,
     });
@@ -203,15 +225,26 @@ export function PrepPage() {
         <>
           <Card className="mb-6">
             <div className="flex items-start justify-between gap-4">
-              <div>
+              <div className="min-w-0">
                 <h2 className="font-serif text-2xl">{trackLabel(track)}</h2>
                 <p className="mt-1 text-sm text-muted">
                   {TRACKS.find((t) => t.id === track)?.blurb}
                 </p>
               </div>
-              <span className="rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink">
-                {pct}%
-              </span>
+              <div className="flex shrink-0 flex-col items-end gap-2">
+                <span className="rounded-full bg-cream px-3 py-1.5 text-sm font-bold text-ink">
+                  {pct}%
+                </span>
+                {track === "java" ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditingTopics(true)}
+                    className="rounded-full bg-sage px-3 py-1.5 text-xs font-semibold text-ink transition-colors hover:bg-sage-deep"
+                  >
+                    Edit topics
+                  </button>
+                ) : null}
+              </div>
             </div>
             <div
               className="mt-4 h-3 overflow-hidden rounded-full bg-cream"
@@ -227,14 +260,24 @@ export function PrepPage() {
               />
             </div>
 
+            {track === "java" && !customizationReady ? (
+              <p className="mt-3 rounded-2xl bg-sun/60 px-3 py-2 text-xs font-medium text-ink">
+                Topic editing will be available after migration 0004 is applied in Supabase.
+              </p>
+            ) : null}
+
             <ul className="mt-4 grid gap-1">
-              {topics.map((topic, index) => {
-                const done = progress.some((p) => p.track === track && p.topic_index === index);
+              {topics.map((topic) => {
+                const done = isTopicDone(topic);
                 return (
-                  <li key={topic}>
+                  <li key={topic.key}>
                     <button
                       type="button"
-                      onClick={() => toggleTopic(track, index)}
+                      onClick={() =>
+                        topic.kind === "default"
+                          ? toggleTopic(track, topic.index)
+                          : toggleCustomTopic(topic.id)
+                      }
                       aria-pressed={done}
                       className="flex min-h-11 w-full items-center gap-3 rounded-2xl px-2 text-left transition-colors hover:bg-cream"
                     >
@@ -247,14 +290,27 @@ export function PrepPage() {
                         {done ? "✓" : ""}
                       </span>
                       <span className={`text-sm ${done ? "font-semibold text-ink" : "text-muted"}`}>
-                        {topic}
+                        {topic.name}
                       </span>
+                      {topic.kind === "custom" ? (
+                        <span className="ml-auto rounded-full bg-cream px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-muted">
+                          Custom
+                        </span>
+                      ) : null}
                     </button>
                   </li>
                 );
               })}
+              {topics.length === 0 ? (
+                <li className="rounded-2xl bg-cream px-4 py-6 text-center text-sm text-muted">
+                  No topics visible. Use <strong>Edit topics</strong> to add one or restore a
+                  default.
+                </li>
+              ) : null}
             </ul>
           </Card>
+
+          {track === "java" ? <JavaPlayground /> : null}
 
           <section aria-labelledby="log-title">
             <h2 id="log-title" className="mb-3 font-serif text-2xl">
@@ -275,12 +331,16 @@ export function PrepPage() {
                 <span className={fieldLabel}>Topic</span>
                 <select
                   className={inputClass}
-                  value={form.topic || topics[0]}
+                  value={selectedTopic}
                   onChange={(e) => setForm({ ...form, topic: e.target.value })}
                 >
-                  {topics.map((topic) => (
-                    <option key={topic} value={topic}>{topic}</option>
-                  ))}
+                  {topicNames.length > 0 ? (
+                    topicNames.map((topic) => (
+                      <option key={topic} value={topic}>{topic}</option>
+                    ))
+                  ) : (
+                    <option value="General">General</option>
+                  )}
                 </select>
               </label>
               <label className="grid gap-1.5">
@@ -347,6 +407,20 @@ export function PrepPage() {
           </section>
         </>
       )}
+
+      {editingTopics ? (
+        <JavaTopicsModal
+          customTopics={customTopics.filter((topic) => topic.track === "java")}
+          hiddenTopics={hiddenTopics.filter((topic) => topic.track === "java")}
+          ready={customizationReady}
+          onAdd={(name) => addCustomTopic("java", name)}
+          onRemove={removeCustomTopic}
+          onHide={(index) => hideDefaultTopic("java", index)}
+          onRestore={(index) => restoreDefaultTopic("java", index)}
+          onRestoreAll={() => restoreAllDefaultTopics("java")}
+          onClose={() => setEditingTopics(false)}
+        />
+      ) : null}
 
       {deletingId ? (
         <ConfirmDialog

@@ -41,6 +41,16 @@ export function dayKey(iso: string): string {
   return d.toLocaleDateString("en-CA");
 }
 
+/** Local YYYY-MM-DD date `days` after `baseISO` (negative values go back). */
+export function addDaysISO(baseISO: string, days: number): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(baseISO);
+  if (!match) return "";
+  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
+  if (Number.isNaN(date.getTime())) return "";
+  date.setDate(date.getDate() + days);
+  return date.toLocaleDateString("en-CA");
+}
+
 /** Pure — whole calendar days from date `aISO` to date `bISO` (ignores time of day). */
 export function dayDiff(aISO: string, bISO: string): number {
   const a = Date.parse(`${aISO.slice(0, 10)}T12:00:00`);

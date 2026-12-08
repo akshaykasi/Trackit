@@ -117,6 +117,28 @@ export type TopicProgress = {
   topic_index: number;
 }
 
+/** Extra topics a student adds to a track (for now only surfaced for Java). */
+export type CustomTopic = {
+  id: string;
+  student_id: string;
+  track: PrepTrack;
+  name: string;
+  created_at: string;
+}
+
+/** Default curriculum topics the student chose to hide from a track. */
+export type HiddenTopic = {
+  student_id: string;
+  track: PrepTrack;
+  topic_index: number;
+}
+
+/** Completed custom topics, keyed by custom_topics.id. */
+export type CustomTopicProgress = {
+  student_id: string;
+  topic_id: string;
+}
+
 export type MockTest = {
   id: string;
   student_id: string;

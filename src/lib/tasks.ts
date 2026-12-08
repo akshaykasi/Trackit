@@ -92,3 +92,69 @@ export function groupTasks<T extends TaskLike>(tasks: T[], todayISO: string): Ta
     ),
   })).filter((group) => group.tasks.length > 0);
 }
+
+/* ---------------------------------------------------------------------------
+   Filtering + search for the Plan page.
+--------------------------------------------------------------------------- */
+
+export type TaskFilter = "all" | TaskUrgency | "done";
+
+export const TASK_FILTERS: { id: TaskFilter; label: string }[] = [
+  { id: "all", label: "All open" },
+  { id: "overdue", label: "Overdue" },
+  { id: "today", label: "Today" },
+  { id: "upcoming", label: "Upcoming" },
+  { id: "none", label: "No date" },
+  { id: "done", label: "Completed" },
+];
+
+export interface SearchableTaskLike extends TaskLike {
+  title: string;
+  notes: string | null;
+}
+
+/** Tasks matching a status filter and an optional title/notes search. */
+export function filterTasks<T extends SearchableTaskLike>(
+  tasks: T[],
+  filter: TaskFilter,
+  todayISO: string,
+  query = "",
+): T[] {
+  const needle = query.trim().toLowerCase();
+  return tasks.filter((task) => {
+    if (needle) {
+      const haystack = `${task.title} ${task.notes ?? ""}`.toLowerCase();
+      if (!haystack.includes(needle)) return false;
+    }
+
+    if (filter === "done") return task.completed;
+    if (task.completed) return false;
+    if (filter === "all") return true;
+    return taskUrgency(task.due_on, todayISO) === filter;
+  });
+}
+
+export type TaskFilterCounts = Record<TaskFilter, number>;
+
+/** Counts shown on the filter pills (the search query does not affect them). */
+export function taskFilterCounts(tasks: TaskLike[], todayISO: string): TaskFilterCounts {
+  const counts: TaskFilterCounts = {
+    all: 0,
+    overdue: 0,
+    today: 0,
+    upcoming: 0,
+    none: 0,
+    done: 0,
+  };
+
+  for (const task of tasks) {
+    if (task.completed) {
+      counts.done += 1;
+      continue;
+    }
+    counts.all += 1;
+    counts[taskUrgency(task.due_on, todayISO)] += 1;
+  }
+
+  return counts;
+}

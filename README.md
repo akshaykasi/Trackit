@@ -15,13 +15,16 @@ Every account sees **only its own data** (enforced by Postgres Row Level Securit
 - **Pipeline** — companies from wishlist → applied → OA → interview → offer/rejected, with
   rounds, results, deadlines, notes and CTC. Kanban board + detail timeline.
 - **Prep tracks** — problem log with difficulty, topic checklists (DSA / Java / SQL / Aptitude)
-  and a revision ladder (+1 / +3 / +7 / +14 days).
+  and a revision ladder (+1 / +3 / +7 / +14 days). Java topics can be customised (add custom
+  topics, hide defaults, restore them later) and the Java tab includes a practice runner that
+  compiles and executes Java on Judge0 CE with stdin, stdout, compiler errors and runtime errors.
 - **Mock tests** — score log with a trend chart and improvement detection.
 - **Calendar** — rounds, deadlines and revision dues composed into one sorted list, with a
   “due within 3 days” callout on the dashboard.
-- **Plan** — a to-do list (priority, notes, due dates, completed history) plus a Pomodoro timer
-  (25-minute focus, 5-minute short break, 15-minute long break) that logs focus sessions and
-  links them to tasks.
+- **Plan** — a searchable, filterable to-do list (priority, notes, due dates, quick date
+  shortcuts, completed history) plus a Pomodoro timer (25-minute focus, 5-minute short break,
+  15-minute long break) that logs focus sessions, links them to tasks, rings an alarm and has a
+  distraction-free full-screen mode.
 - **Resume vault** — private storage bucket (`{uid}/…`), multiple versions, delete with cleanup.
 - **Offers** — offers sorted by CTC with totals.
 
@@ -52,7 +55,8 @@ npm run build
 1. Create a project at [supabase.com](https://supabase.com).
 2. In the SQL editor, run `supabase/migrations/0001_init.sql`, then
    `supabase/migrations/0002_student_only.sql`, then
-   `supabase/migrations/0003_tasks_and_focus.sql` (in that order).
+   `supabase/migrations/0003_tasks_and_focus.sql`, then
+   `supabase/migrations/0004_custom_topics.sql` (in that order).
 3. Copy Project Settings → API values into `.env` (local) and your host's env vars (deployed).
 4. **Auth → URL configuration**: set the Site URL to your production domain and add it to the
    redirect allow-list (plus `http://localhost:5173/**` for local dev).

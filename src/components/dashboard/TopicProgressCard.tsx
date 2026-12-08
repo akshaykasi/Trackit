@@ -1,12 +1,30 @@
 import { Link } from "react-router-dom";
-import { TRACKS, topicsFor } from "../../lib/tracks";
-import type { TopicProgress } from "../../types";
+import { trackTopicStats } from "../../lib/topics";
+import { TRACKS } from "../../lib/tracks";
+import type { CustomTopic, CustomTopicProgress, HiddenTopic, TopicProgress } from "../../types";
+
+interface TopicProgressCardProps {
+  progress: TopicProgress[];
+  customTopics: CustomTopic[];
+  hiddenTopics: HiddenTopic[];
+  customProgress: CustomTopicProgress[];
+}
 
 /** "Topic progress" card from the design: one coverage bar per track. */
-export function TopicProgressCard({ progress }: { progress: TopicProgress[] }) {
+export function TopicProgressCard({
+  progress,
+  customTopics,
+  hiddenTopics,
+  customProgress,
+}: TopicProgressCardProps) {
   const rows = TRACKS.map((t) => {
-    const total = topicsFor(t.id).length;
-    const done = progress.filter((p) => p.track === t.id).length;
+    const { total, done } = trackTopicStats(
+      t.id,
+      progress,
+      customTopics,
+      hiddenTopics,
+      customProgress,
+    );
     return { track: t.id, label: t.label, done, total, pct: total ? (done / total) * 100 : 0 };
   });
 

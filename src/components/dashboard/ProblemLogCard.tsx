@@ -1,6 +1,13 @@
 import { useState } from "react";
-import { TRACKS, topicsFor, trackLabel } from "../../lib/tracks";
-import type { Difficulty, PrepItem, PrepTrack } from "../../types";
+import { resolveTrackTopics } from "../../lib/topics";
+import { TRACKS, trackLabel } from "../../lib/tracks";
+import type {
+  CustomTopic,
+  Difficulty,
+  HiddenTopic,
+  PrepItem,
+  PrepTrack,
+} from "../../types";
 
 const DIFF_TEXT: Record<Difficulty, string> = {
   easy: "text-moss",
@@ -19,32 +26,42 @@ interface Option {
 /** "Log a problem" card from the design: quick-add form + recent log. */
 export function ProblemLogCard({
   items,
+  customTopics,
+  hiddenTopics,
   onAdd,
   error,
 }: {
   items: PrepItem[];
+  customTopics: CustomTopic[];
+  hiddenTopics: HiddenTopic[];
   onAdd: (input: { track: PrepTrack; topic: string; title: string; difficulty: Difficulty }) => Promise<{ ok: boolean }>;
   error: string | null;
 }) {
   const [title, setTitle] = useState("");
-  const [topicValue, setTopicValue] = useState(`dsa#0`);
+  const [topicValue, setTopicValue] = useState(`dsa#default:0`);
   const [difficulty, setDifficulty] = useState<Difficulty>("medium");
   const [busy, setBusy] = useState(false);
 
-  const groups: { track: PrepTrack; options: Option[] }[] = TRACKS.map((t) => ({
-    track: t.id,
-    options: topicsFor(t.id).map((topic, i) => ({ value: `${t.id}#${i}`, label: topic })),
-  }));
+  const groups: { track: PrepTrack; options: Option[] }[] = TRACKS.map((t) => {
+    const topics = resolveTrackTopics(t.id, customTopics, hiddenTopics);
+    return {
+      track: t.id,
+      options:
+        topics.length > 0
+          ? topics.map((topic) => ({ value: `${t.id}#${topic.key}`, label: topic.name }))
+          : [{ value: `${t.id}#general`, label: "General" }],
+    };
+  });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const clean = title.trim();
     if (!clean || busy) return;
-    const sep = topicValue.indexOf("#");
-    const track = topicValue.slice(0, sep) as PrepTrack;
-    const topic = topicsFor(track)[Number(topicValue.slice(sep + 1))] ?? "";
+    const group = groups.find((item) => item.options.some((option) => option.value === topicValue));
+    const topic = group?.options.find((option) => option.value === topicValue)?.label;
+    if (!group || !topic) return;
     setBusy(true);
-    const result = await onAdd({ track, topic, title: clean, difficulty });
+    const result = await onAdd({ track: group.track, topic, title: clean, difficulty });
     setBusy(false);
     if (result.ok) setTitle("");
   };

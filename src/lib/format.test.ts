@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { dayDiff, dayKey, daysUntil, formatCTC, datetimeLocalToIso } from "./format";
+import {
+  addDaysISO,
+  dayDiff,
+  dayKey,
+  daysUntil,
+  formatCTC,
+  datetimeLocalToIso,
+} from "./format";
 
 describe("formatCTC", () => {
   it("formats lakh-range CTCs in LPA", () => {
@@ -31,6 +38,18 @@ describe("dayKey", () => {
   it("gives a stable local YYYY-MM-DD key", () => {
     expect(dayKey("2026-11-17T10:00:00+05:30")).toBe("2026-11-17");
     expect(dayKey("2026-11-17")).toBe("2026-11-17");
+  });
+});
+
+describe("addDaysISO", () => {
+  it("moves by calendar days across month and year boundaries", () => {
+    expect(addDaysISO("2026-12-04", 0)).toBe("2026-12-04");
+    expect(addDaysISO("2026-12-31", 1)).toBe("2027-01-01");
+    expect(addDaysISO("2026-03-01", -1)).toBe("2026-02-28");
+  });
+
+  it("returns empty for invalid input", () => {
+    expect(addDaysISO("not-a-date", 1)).toBe("");
   });
 });
 

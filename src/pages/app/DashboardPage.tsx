@@ -20,6 +20,9 @@ export function DashboardPage() {
   const {
     items,
     progress,
+    customTopics,
+    hiddenTopics,
+    customProgress,
     addItem,
     markRevised,
     error: prepError,
@@ -91,8 +94,19 @@ export function DashboardPage() {
 
       <div className="grid gap-4 min-[860px]:grid-cols-2">
         <div className="flex min-w-0 flex-col gap-4">
-          <ProblemLogCard items={items} onAdd={addItem} error={prepError} />
-          <TopicProgressCard progress={progress} />
+          <ProblemLogCard
+            items={items}
+            customTopics={customTopics}
+            hiddenTopics={hiddenTopics}
+            onAdd={addItem}
+            error={prepError}
+          />
+          <TopicProgressCard
+            progress={progress}
+            customTopics={customTopics}
+            hiddenTopics={hiddenTopics}
+            customProgress={customProgress}
+          />
         </div>
 
         <div className="flex min-w-0 flex-col gap-4">

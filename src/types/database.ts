@@ -1,8 +1,11 @@
 import type {
   Activity,
   Company,
+  CustomTopic,
+  CustomTopicProgress,
   Difficulty,
   FocusSession,
+  HiddenTopic,
   MockTest,
   PrepItem,
   PrepItemStatus,
@@ -175,6 +178,63 @@ export interface Database {
             foreignKeyName: "topic_progress_student_id_fkey";
             columns: ["student_id"];
             referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      custom_topics: {
+        Row: CustomTopic;
+        Insert: {
+          id?: string;
+          student_id: string;
+          track: PrepTrack;
+          name: string;
+          created_at?: string;
+        };
+        Update: {
+          id?: string;
+          student_id?: string;
+          track?: PrepTrack;
+          name?: string;
+          created_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "custom_topics_student_id_fkey";
+            columns: ["student_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      hidden_topics: {
+        Row: HiddenTopic;
+        Insert: HiddenTopic;
+        Update: Partial<HiddenTopic>;
+        Relationships: [
+          {
+            foreignKeyName: "hidden_topics_student_id_fkey";
+            columns: ["student_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      custom_topic_progress: {
+        Row: CustomTopicProgress;
+        Insert: CustomTopicProgress;
+        Update: Partial<CustomTopicProgress>;
+        Relationships: [
+          {
+            foreignKeyName: "custom_topic_progress_student_id_fkey";
+            columns: ["student_id"];
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "custom_topic_progress_topic_id_fkey";
+            columns: ["topic_id"];
+            referencedRelation: "custom_topics";
             referencedColumns: ["id"];
           },
         ];

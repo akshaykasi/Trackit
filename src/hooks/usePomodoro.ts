@@ -1,10 +1,21 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { playAlarm, primeAlarm } from "../lib/alarm";
 import {
   nextMode,
   POMODORO_DURATIONS,
   remainingSeconds,
   type PomodoroMode,
 } from "../lib/pomodoro";
+
+const SOUND_STORAGE_KEY = "trackit.pomodoro.sound";
+
+function readSoundPreference(): boolean {
+  try {
+    return localStorage.getItem(SOUND_STORAGE_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
 
 interface UsePomodoroOptions {
   onFocusComplete: (taskId: string | null, durationSeconds: number) => void;
@@ -18,12 +29,14 @@ export interface PomodoroState {
   /** Focus sessions finished on this visit; drives the long-break rhythm. */
   completedFocus: number;
   notice: string | null;
+  soundOn: boolean;
   selectMode: (mode: PomodoroMode) => void;
   selectTask: (taskId: string) => void;
   toggle: () => void;
   reset: () => void;
   focusTask: (taskId: string) => void;
   dismissNotice: () => void;
+  toggleSound: () => void;
 }
 
 /**
@@ -37,6 +50,8 @@ export function usePomodoro({ onFocusComplete }: UsePomodoroOptions): PomodoroSt
   const [selectedTaskId, setSelectedTaskId] = useState("");
   const [completedFocus, setCompletedFocus] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
+  const [soundOn, setSoundOn] = useState(readSoundPreference);
+  const soundOnRef = useRef(soundOn);
   const endsAtRef = useRef<number | null>(null);
   const finishGuardRef = useRef(false);
   const onFocusCompleteRef = useRef(onFocusComplete);
@@ -44,6 +59,10 @@ export function usePomodoro({ onFocusComplete }: UsePomodoroOptions): PomodoroSt
   useEffect(() => {
     onFocusCompleteRef.current = onFocusComplete;
   }, [onFocusComplete]);
+
+  useEffect(() => {
+    soundOnRef.current = soundOn;
+  }, [soundOn]);
 
   const stopClock = useCallback(() => {
     endsAtRef.current = null;
@@ -66,6 +85,7 @@ export function usePomodoro({ onFocusComplete }: UsePomodoroOptions): PomodoroSt
       finishGuardRef.current = true;
       endsAtRef.current = null;
       setRunning(false);
+      if (soundOnRef.current) playAlarm();
 
       if (mode === "focus") {
         const done = completedFocus + 1;
@@ -111,6 +131,7 @@ export function usePomodoro({ onFocusComplete }: UsePomodoroOptions): PomodoroSt
     }
     const seconds = remaining > 0 ? remaining : POMODORO_DURATIONS[mode];
     setRemaining(seconds);
+    if (soundOnRef.current) primeAlarm();
     endsAtRef.current = Date.now() + seconds * 1000;
     finishGuardRef.current = false;
     setRunning(true);
@@ -127,6 +148,7 @@ export function usePomodoro({ onFocusComplete }: UsePomodoroOptions): PomodoroSt
     setMode("focus");
     setRemaining(POMODORO_DURATIONS.focus);
     setNotice(null);
+    if (soundOnRef.current) primeAlarm();
     endsAtRef.current = Date.now() + POMODORO_DURATIONS.focus * 1000;
     finishGuardRef.current = false;
     setRunning(true);
@@ -140,6 +162,19 @@ export function usePomodoro({ onFocusComplete }: UsePomodoroOptions): PomodoroSt
     setNotice(null);
   }, []);
 
+  const toggleSound = useCallback(() => {
+    setSoundOn((previous) => {
+      const next = !previous;
+      try {
+        localStorage.setItem(SOUND_STORAGE_KEY, next ? "on" : "off");
+      } catch {
+        // Preferences are best-effort.
+      }
+      if (next) primeAlarm();
+      return next;
+    });
+  }, []);
+
   return {
     mode,
     remaining,
@@ -147,11 +182,13 @@ export function usePomodoro({ onFocusComplete }: UsePomodoroOptions): PomodoroSt
     selectedTaskId,
     completedFocus,
     notice,
+    soundOn,
     selectMode,
     selectTask,
     toggle,
     reset,
     focusTask,
     dismissNotice,
+    toggleSound,
   };
 }

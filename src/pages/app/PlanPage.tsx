@@ -6,9 +6,17 @@ import { TaskEditModal } from "../../components/plan/TaskEditModal";
 import { Button } from "../../components/ui/Button";
 import { ConfirmDialog } from "../../components/ui/ConfirmDialog";
 import { fieldLabel, inputClass } from "../../components/ui/form";
-import { dayKey, formatDate } from "../../lib/format";
+import { addDaysISO, dayKey, formatDate } from "../../lib/format";
 import { focusTotalsForDay } from "../../lib/pomodoro";
-import { groupTasks, sortTasks, taskUrgency } from "../../lib/tasks";
+import {
+  filterTasks,
+  groupTasks,
+  sortTasks,
+  taskFilterCounts,
+  taskUrgency,
+  TASK_FILTERS,
+  type TaskFilter,
+} from "../../lib/tasks";
 import { TASK_PRIORITIES, type Task, type TaskPriority } from "../../types";
 
 const PRIORITY_CHIP: Record<TaskPriority, string> = {
@@ -72,7 +80,9 @@ function TaskRow({ task, todayISO, focusing, onToggle, onFocus, onEdit, onDelete
             {task.title}
           </h3>
           {task.notes ? (
-            <p className="mt-0.5 line-clamp-2 text-sm text-muted">{task.notes}</p>
+            <p className="mt-0.5 line-clamp-2 whitespace-pre-line text-sm text-muted">
+              {task.notes}
+            </p>
           ) : null}
 
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -132,13 +142,25 @@ function TaskRow({ task, todayISO, focusing, onToggle, onFocus, onEdit, onDelete
 
 interface TaskFormState {
   title: string;
+  notes: string;
   priority: TaskPriority;
   due_on: string;
 }
 
-const INITIAL_FORM: TaskFormState = { title: "", priority: "medium", due_on: "" };
+const INITIAL_FORM: TaskFormState = {
+  title: "",
+  notes: "",
+  priority: "medium",
+  due_on: "",
+};
 
-/** Plan page: to-do list plus a Pomodoro timer that logs focus sessions. */
+const DUE_SHORTCUTS = [
+  { label: "Today", days: 0 },
+  { label: "Tomorrow", days: 1 },
+  { label: "Next week", days: 7 },
+];
+
+/** Plan page: a searchable to-do list plus a Pomodoro timer that logs focus sessions. */
 export function PlanPage() {
   const {
     tasks,
@@ -150,6 +172,7 @@ export function PlanPage() {
     updateTask,
     toggleTask,
     removeTask,
+    clearCompletedTasks,
     logFocusSession,
   } = usePlan();
   const timer = usePomodoro({ onFocusComplete: logFocusSession });
@@ -159,9 +182,14 @@ export function PlanPage() {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<Task | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [clearingCompleted, setClearingCompleted] = useState(false);
+  const [filter, setFilter] = useState<TaskFilter>("all");
+  const [query, setQuery] = useState("");
 
   const [todayISO] = useState(() => dayKey(new Date().toISOString()));
-  const groups = groupTasks(tasks, todayISO);
+  const counts = taskFilterCounts(tasks, todayISO);
+  const visibleTasks = filterTasks(tasks, filter, todayISO, query);
+  const groups = groupTasks(visibleTasks, todayISO);
   const activeTasks = sortTasks(
     tasks.filter((task) => !task.completed),
     todayISO,
@@ -177,6 +205,7 @@ export function PlanPage() {
   }, [tasks, selectedTaskId, selectTask]);
 
   const deletingTask = tasks.find((task) => task.id === deletingId);
+  const hasActiveFilter = filter !== "all" || query.trim().length > 0;
 
   async function handleAdd(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -188,7 +217,7 @@ export function PlanPage() {
     setAdding(true);
     const result = await addTask({
       title: form.title.trim(),
-      notes: null,
+      notes: form.notes.trim() || null,
       priority: form.priority,
       due_on: form.due_on || null,
     });
@@ -198,6 +227,8 @@ export function PlanPage() {
       return;
     }
     setForm(INITIAL_FORM);
+    setFilter("all");
+    setQuery("");
   }
 
   if (loading) {
@@ -219,8 +250,8 @@ export function PlanPage() {
       <header className="mb-6">
         <h1 className="font-serif text-4xl leading-none">Plan</h1>
         <p className="mt-2 text-sm text-muted">
-          Capture what needs doing, then give it 25 uninterrupted minutes. Completed focus sessions
-          count toward your dashboard streak.
+          Capture what needs doing, then give it 25 uninterrupted minutes. Search and filter your
+          list, or open the full-screen timer when you want zero distractions.
         </p>
       </header>
 
@@ -267,6 +298,16 @@ export function PlanPage() {
               />
             </label>
 
+            <label className="grid gap-1.5 sm:col-span-2">
+              <span className={fieldLabel}>Notes</span>
+              <textarea
+                className={`${inputClass} min-h-20 resize-y`}
+                value={form.notes}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                placeholder="Optional details, links, or a definition of done…"
+              />
+            </label>
+
             <label className="grid gap-1.5">
               <span className={fieldLabel}>Priority</span>
               <select
@@ -292,6 +333,29 @@ export function PlanPage() {
                 value={form.due_on}
                 onChange={(e) => setForm({ ...form, due_on: e.target.value })}
               />
+              <span className="flex flex-wrap gap-1.5">
+                {DUE_SHORTCUTS.map((shortcut) => (
+                  <button
+                    key={shortcut.label}
+                    type="button"
+                    onClick={() =>
+                      setForm({ ...form, due_on: addDaysISO(todayISO, shortcut.days) })
+                    }
+                    className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-muted transition-colors hover:bg-sage"
+                  >
+                    {shortcut.label}
+                  </button>
+                ))}
+                {form.due_on ? (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, due_on: "" })}
+                    className="rounded-full px-2.5 py-1 text-[11px] font-semibold text-muted transition-colors hover:bg-white"
+                  >
+                    Clear
+                  </button>
+                ) : null}
+              </span>
             </label>
 
             <div className="sm:col-span-2">
@@ -301,70 +365,108 @@ export function PlanPage() {
             </div>
           </form>
 
+          <div className="mb-4 grid gap-3">
+            <label className="grid gap-1.5">
+              <span className="sr-only">Search tasks</span>
+              <input
+                className={`${inputClass} bg-white`}
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search tasks by title or notes…"
+              />
+            </label>
+
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter tasks">
+              {TASK_FILTERS.map((item) => {
+                const active = filter === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    aria-pressed={active}
+                    onClick={() => setFilter(item.id)}
+                    className={`inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ${
+                      active ? "bg-ink text-cream" : "bg-white text-ink hover:bg-divider"
+                    }`}
+                  >
+                    {item.label}
+                    <span
+                      className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                        active ? "bg-white/15 text-cream" : "bg-cream text-muted"
+                      }`}
+                    >
+                      {counts[item.id]}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <p className="text-xs text-muted">
+              {counts.all} open · {counts.today} due today · {counts.overdue} overdue
+              {query.trim() ? ` · ${visibleTasks.length} matching` : ""}
+            </p>
+          </div>
+
           {groups.length === 0 ? (
             <div className="grid place-items-center rounded-[28px] bg-white p-10 text-center">
               <span className="block h-11 w-11 rounded-[14px] bg-sage" aria-hidden="true" />
-              <h2 className="mt-4 text-xl font-bold">No tasks yet</h2>
+              <h2 className="mt-4 text-xl font-bold">
+                {hasActiveFilter ? "Nothing matches" : "No tasks yet"}
+              </h2>
               <p className="mt-2 max-w-sm text-sm leading-normal text-muted">
-                Add your first task above, then use the Pomodoro timer to give it 25 focused
-                minutes.
+                {query.trim()
+                  ? `No tasks match “${query.trim()}”. Try a different search or filter.`
+                  : filter === "done"
+                    ? "Completed tasks will collect here."
+                    : hasActiveFilter
+                      ? "No tasks in this bucket right now."
+                      : "Add your first task above, then use the Pomodoro timer to give it 25 focused minutes."}
               </p>
             </div>
           ) : (
             <div className="grid gap-5">
-              {groups.map((group) =>
-                group.id === "done" ? (
-                  <details key={group.id} className="rounded-[28px] bg-white p-5">
-                    <summary className="cursor-pointer text-sm font-semibold text-muted">
-                      Completed ({group.tasks.length})
-                    </summary>
-                    <ul className="mt-3 grid gap-2">
-                      {group.tasks.map((task) => (
-                        <TaskRow
-                          key={task.id}
-                          task={task}
-                          todayISO={todayISO}
-                          focusing={false}
-                          onToggle={() => toggleTask(task.id)}
-                          onFocus={() => timer.focusTask(task.id)}
-                          onEdit={() => setEditing(task)}
-                          onDelete={() => setDeletingId(task.id)}
-                        />
-                      ))}
-                    </ul>
-                  </details>
-                ) : (
-                  <section key={group.id} aria-labelledby={`task-group-${group.id}`}>
-                    <h2
-                      id={`task-group-${group.id}`}
-                      className="mb-2 flex items-center gap-2 font-serif text-2xl"
-                    >
-                      {group.label}
-                      <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-muted">
-                        {group.tasks.length}
-                      </span>
-                    </h2>
-                    <ul className="grid gap-2">
-                      {group.tasks.map((task) => (
-                        <TaskRow
-                          key={task.id}
-                          task={task}
-                          todayISO={todayISO}
-                          focusing={
-                            timer.running &&
-                            timer.mode === "focus" &&
-                            timer.selectedTaskId === task.id
-                          }
-                          onToggle={() => toggleTask(task.id)}
-                          onFocus={() => timer.focusTask(task.id)}
-                          onEdit={() => setEditing(task)}
-                          onDelete={() => setDeletingId(task.id)}
-                        />
-                      ))}
-                    </ul>
-                  </section>
-                ),
-              )}
+              {groups.map((group) => (
+                <section key={group.id} aria-labelledby={`task-group-${group.id}`}>
+                  <h2
+                    id={`task-group-${group.id}`}
+                    className="mb-2 flex flex-wrap items-center gap-2 font-serif text-2xl"
+                  >
+                    {group.label}
+                    <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-semibold text-muted">
+                      {group.tasks.length}
+                    </span>
+                    {group.id === "done" ? (
+                      <button
+                        type="button"
+                        onClick={() => setClearingCompleted(true)}
+                        className="ml-auto rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-muted transition-colors hover:bg-coral hover:text-ink"
+                      >
+                        Clear completed
+                      </button>
+                    ) : null}
+                  </h2>
+                  <ul className="grid gap-2">
+                    {group.tasks.map((task) => (
+                      <TaskRow
+                        key={task.id}
+                        task={task}
+                        todayISO={todayISO}
+                        focusing={
+                          timer.running &&
+                          timer.mode === "focus" &&
+                          timer.selectedTaskId === task.id
+                        }
+                        onToggle={() => toggleTask(task.id)}
+                        onFocus={() => timer.focusTask(task.id)}
+                        onEdit={() => setEditing(task)}
+                        onDelete={() => setDeletingId(task.id)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              ))}
             </div>
           )}
         </div>
@@ -398,6 +500,21 @@ export function PlanPage() {
             setDeletingId(null);
           }}
           onClose={() => setDeletingId(null)}
+        />
+      ) : null}
+
+      {clearingCompleted ? (
+        <ConfirmDialog
+          title="Clear completed tasks"
+          message={`Remove ${counts.done} completed ${
+            counts.done === 1 ? "task" : "tasks"
+          }? Focus sessions already logged stay in your history. This cannot be undone.`}
+          confirmLabel="Clear completed"
+          onConfirm={() => {
+            clearCompletedTasks();
+            setClearingCompleted(false);
+          }}
+          onClose={() => setClearingCompleted(false)}
         />
       ) : null}
     </div>

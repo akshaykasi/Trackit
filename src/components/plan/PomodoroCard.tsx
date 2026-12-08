@@ -1,6 +1,5 @@
+import { useState } from "react";
 import {
-  elapsedFraction,
-  formatTimer,
   LONG_BREAK_EVERY,
   POMODORO_DURATIONS,
   POMODORO_LABELS,
@@ -8,17 +7,10 @@ import {
 } from "../../lib/pomodoro";
 import type { PomodoroState } from "../../hooks/usePomodoro";
 import type { Task } from "../../types";
+import { FullscreenPomodoro } from "./FullscreenPomodoro";
+import { PomodoroRing } from "./PomodoroRing";
 
 const MODES: PomodoroMode[] = ["focus", "short", "long"];
-
-const RING_COLORS: Record<PomodoroMode, string> = {
-  focus: "#F6D58A",
-  short: "#F2765A",
-  long: "#CFE3D2",
-};
-
-const RADIUS = 96;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 interface PomodoroCardProps {
   timer: PomodoroState;
@@ -29,8 +21,8 @@ interface PomodoroCardProps {
 
 /** Dark timer card: mode tabs, ring, controls, task link and today's totals. */
 export function PomodoroCard({ timer, tasks, todaySessions, todayMinutes }: PomodoroCardProps) {
+  const [fullscreen, setFullscreen] = useState(false);
   const total = POMODORO_DURATIONS[timer.mode];
-  const fraction = elapsedFraction(timer.remaining, total);
   const cycleProgress =
     timer.mode === "long"
       ? LONG_BREAK_EVERY
@@ -42,10 +34,11 @@ export function PomodoroCard({ timer, tasks, todaySessions, todayMinutes }: Pomo
       : "Start";
 
   return (
-    <section
-      aria-labelledby="pomodoro-title"
-      className="rounded-[28px] bg-panel p-6 text-cream shadow-[0_18px_50px_rgba(27,42,31,0.18)]"
-    >
+    <>
+      <section
+        aria-labelledby="pomodoro-title"
+        className="rounded-[28px] bg-panel p-6 text-cream shadow-[0_18px_50px_rgba(27,42,31,0.18)]"
+      >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="pomodoro-title" className="font-serif text-2xl leading-none">
           Pomodoro
@@ -75,45 +68,14 @@ export function PomodoroCard({ timer, tasks, todaySessions, todayMinutes }: Pomo
         ))}
       </div>
 
-      <div className="relative mx-auto mt-5 grid h-56 w-56 place-items-center">
-        <svg aria-hidden="true" viewBox="0 0 220 220" className="absolute inset-0 h-full w-full">
-          <circle
-            cx="110"
-            cy="110"
-            r={RADIUS}
-            fill="none"
-            stroke="rgba(246, 241, 231, 0.16)"
-            strokeWidth="12"
-          />
-          <circle
-            cx="110"
-            cy="110"
-            r={RADIUS}
-            fill="none"
-            stroke={RING_COLORS[timer.mode]}
-            strokeWidth="12"
-            strokeLinecap="round"
-            strokeDasharray={CIRCUMFERENCE}
-            strokeDashoffset={CIRCUMFERENCE * (1 - fraction)}
-            transform="rotate(-90 110 110)"
-            className="transition-[stroke-dashoffset] duration-300 ease-linear"
-          />
-        </svg>
-        <div className="relative text-center">
-          <p
-            role="timer"
-            aria-live="off"
-            className="font-serif text-6xl leading-none tabular-nums"
-          >
-            {formatTimer(timer.remaining)}
-          </p>
-          <p className="mt-2 text-xs font-bold uppercase tracking-[0.18em] text-sage">
-            {POMODORO_LABELS[timer.mode]}
-          </p>
-        </div>
-      </div>
+      <PomodoroRing
+        mode={timer.mode}
+        remaining={timer.remaining}
+        total={total}
+        className="mx-auto mt-5 h-56 w-56"
+      />
 
-      <div className="mt-5 flex justify-center gap-2">
+      <div className="mt-5 flex flex-wrap justify-center gap-2">
         <button
           type="button"
           onClick={timer.toggle}
@@ -127,6 +89,28 @@ export function PomodoroCard({ timer, tasks, todaySessions, todayMinutes }: Pomo
           className="inline-flex min-h-12 items-center justify-center rounded-full bg-white/10 px-5 text-base font-semibold text-cream transition-colors hover:bg-white/20"
         >
           Reset
+        </button>
+        <button
+          type="button"
+          onClick={() => setFullscreen(true)}
+          className="inline-flex min-h-12 items-center justify-center rounded-full bg-white/10 px-5 text-base font-semibold text-cream transition-colors hover:bg-white/20"
+        >
+          Full screen
+        </button>
+      </div>
+
+      <div className="mt-3 flex justify-center">
+        <button
+          type="button"
+          onClick={timer.toggleSound}
+          aria-pressed={timer.soundOn}
+          className={`inline-flex min-h-9 items-center rounded-full px-4 text-xs font-semibold transition-colors ${
+            timer.soundOn
+              ? "bg-sun text-ink hover:bg-cream"
+              : "bg-white/10 text-cream hover:bg-white/20"
+          }`}
+        >
+          {timer.soundOn ? "Alarm on" : "Alarm off"}
         </button>
       </div>
 
@@ -190,6 +174,16 @@ export function PomodoroCard({ timer, tasks, todaySessions, todayMinutes }: Pomo
           </button>
         </div>
       ) : null}
-    </section>
+
+      </section>
+
+      {fullscreen ? (
+        <FullscreenPomodoro
+          timer={timer}
+          tasks={tasks}
+          onClose={() => setFullscreen(false)}
+        />
+      ) : null}
+    </>
   );
 }

@@ -164,7 +164,11 @@ export function usePlan() {
       setTasks((prev) => prev.filter((t) => t.id !== id));
 
       void (async () => {
-        const { error: err } = await requireSupabase().from("tasks").delete().eq("id", id);
+        const { error: err } = await requireSupabase()
+          .from("tasks")
+          .delete()
+          .eq("id", id)
+          .eq("student_id", uid);
         if (err) {
           setTasks(before);
           setError(err.message);
@@ -174,6 +178,27 @@ export function usePlan() {
     },
     [tasks, uid],
   );
+
+  /** Bulk-remove completed tasks. Focus sessions stay, just unlinked. */
+  const clearCompletedTasks = useCallback((): WriteResult => {
+    if (!uid) return { ok: false, error: "You are not signed in." };
+    const before = tasks;
+    if (!tasks.some((task) => task.completed)) return { ok: true };
+    setTasks((prev) => prev.filter((task) => !task.completed));
+
+    void (async () => {
+      const { error: err } = await requireSupabase()
+        .from("tasks")
+        .delete()
+        .eq("student_id", uid)
+        .eq("completed", true);
+      if (err) {
+        setTasks(before);
+        setError(err.message);
+      }
+    })();
+    return { ok: true };
+  }, [tasks, uid]);
 
   /** Called by the timer when a focus session finishes (25 minutes). */
   const logFocusSession = useCallback(
@@ -219,6 +244,7 @@ export function usePlan() {
     updateTask,
     toggleTask,
     removeTask,
+    clearCompletedTasks,
     logFocusSession,
   };
 }

@@ -1,9 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { groupTasks, sortTasks, taskUrgency, type TaskLike } from "./tasks";
+import {
+  filterTasks,
+  groupTasks,
+  sortTasks,
+  taskFilterCounts,
+  taskUrgency,
+  type SearchableTaskLike,
+} from "./tasks";
 
-function task(id: string, patch: Partial<TaskLike> = {}): TaskLike & { id: string } {
+function task(
+  id: string,
+  patch: Partial<SearchableTaskLike> = {},
+): SearchableTaskLike & { id: string } {
   return {
     id,
+    title: id,
+    notes: null,
     completed: false,
     priority: "medium",
     due_on: null,
@@ -84,5 +96,57 @@ describe("groupTasks", () => {
     const groups = groupTasks([task("only-today", { due_on: "2026-12-04" })], "2026-12-04");
     expect(groups).toHaveLength(1);
     expect(groups[0].id).toBe("today");
+  });
+});
+
+describe("filterTasks", () => {
+  const tasks = [
+    task("overdue", { due_on: "2026-12-01" }),
+    task("today", { due_on: "2026-12-04" }),
+    task("upcoming", { due_on: "2026-12-09" }),
+    task("none", { notes: "Read the graph notes" }),
+    task("done", { completed: true, completed_at: "2026-12-04T10:00:00Z" }),
+  ];
+
+  it("filters open tasks by urgency and keeps completed tasks separate", () => {
+    expect(filterTasks(tasks, "all", "2026-12-04").map((t) => t.id)).toEqual([
+      "overdue",
+      "today",
+      "upcoming",
+      "none",
+    ]);
+    expect(filterTasks(tasks, "today", "2026-12-04").map((t) => t.id)).toEqual(["today"]);
+    expect(filterTasks(tasks, "done", "2026-12-04").map((t) => t.id)).toEqual(["done"]);
+  });
+
+  it("searches titles and notes case-insensitively", () => {
+    expect(filterTasks(tasks, "all", "2026-12-04", "GRAPH").map((t) => t.id)).toEqual(["none"]);
+    expect(filterTasks(tasks, "all", "2026-12-04", "overdue").map((t) => t.id)).toEqual([
+      "overdue",
+    ]);
+  });
+});
+
+describe("taskFilterCounts", () => {
+  it("counts every bucket, with completed tasks outside All open", () => {
+    const counts = taskFilterCounts(
+      [
+        task("overdue", { due_on: "2026-12-01" }),
+        task("today", { due_on: "2026-12-04" }),
+        task("upcoming", { due_on: "2026-12-09" }),
+        task("none"),
+        task("done", { completed: true }),
+      ],
+      "2026-12-04",
+    );
+
+    expect(counts).toEqual({
+      all: 4,
+      overdue: 1,
+      today: 1,
+      upcoming: 1,
+      none: 1,
+      done: 1,
+    });
   });
 });
